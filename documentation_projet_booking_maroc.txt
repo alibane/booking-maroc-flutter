@@ -1,0 +1,379 @@
+# DOCUMENTATION COMPLÈTE DU PROJET BOOKING MAROC
+## Application Flutter de Réservation d'Hôtels au Maroc
+
+Date de génération : Décembre 2025
+Langage : Français
+
+---
+
+## APERÇU GÉNÉRAL DU PROJET
+
+**Booking Maroc** est une application mobile Flutter permettant aux utilisateurs de découvrir et réserver des hôtels à travers le Maroc. L'application offre une expérience utilisateur moderne avec authentification multi-méthodes, système de favoris, et réservation en temps réel.
+
+### Architecture Générale
+- **Framework** : Flutter (SDK >= 3.3.0)
+- **Gestion d'État** : Provider Pattern
+- **Backend** : Firebase (Auth + Firestore)
+- **API** : Dio pour les appels REST
+- **Base de données locale** : Hive (optionnel)
+- **Stockage** : SharedPreferences + Firestore
+
+### Fonctionnalités Principales
+- 🔐 Authentification (Email/Password, Google, SMS)
+- 🏨 Catalogue d'hôtels avec recherche et filtrage
+- ❤️ Système de favoris
+- 📅 Réservation avec sélection de dates
+- 👤 Gestion du profil utilisateur
+
+---
+
+## STRUCTURE DES DOSSIERS
+
+```
+lib/
+├── main.dart                     # Point d'entrée de l'application
+├── firebase_options.dart         # Configuration Firebase
+├── config/                       # Configuration globale
+│   ├── theme.dart               # Thème de l'application
+│   └── google_client.dart       # Clé client Google Web
+├── models/                      # Modèles de données
+│   ├── hotel.dart               # Modèle Hôtel
+│   └── reservation.dart         # Modèle Réservation
+├── providers/                   # Gestion d'état (Provider)
+│   ├── auth_provider.dart       # Authentification
+│   ├── hotel_provider.dart      # Gestion des hôtels
+│   ├── favorite_provider.dart   # Gestion des favoris
+│   └── reservation_provider.dart # Gestion des réservations
+├── services/                    # Logique métier et API
+│   ├── auth_service.dart        # Service d'authentification
+│   ├── api_service.dart         # Service API REST
+│   ├── firestore_service.dart   # Service Firestore
+│   └── favorite_service.dart    # Service favoris
+├── screens/                     # Interfaces utilisateur
+│   ├── splash_screen.dart       # Écran de démarrage
+│   ├── auth/                    # Écrans d'authentification
+│   │   ├── login_screen.dart    # Connexion
+│   │   └── register_screen.dart # Inscription
+│   ├── main/                    # Navigation principale
+│   │   └── navigation_screen.dart # Barre de navigation
+│   ├── home/                    # Écran d'accueil
+│   │   └── home_screen.dart     # Liste des hôtels
+│   ├── details/                 # Détails hôtel
+│   │   └── hotel_detail_screen.dart # Page détaillée
+│   ├── favorites/               # Favoris
+│   │   └── favorites_screen.dart # Liste des favoris
+│   ├── reservations/            # Réservations
+│   │   └── my_reservations_screen.dart # Mes réservations
+│   └── profile/                 # Profil utilisateur
+│       └── profile_screen.dart  # Gestion du profil
+├── widgets/                     # Composants réutilisables
+│   └── hotel_card.dart          # Carte d'hôtel
+├── utils/                       # Utilitaires
+│   └── image_utils.dart         # Gestion des images
+└── data/                        # Données statiques
+    ├── hotels_data.dart         # Données d'hôtels locales
+    └── debug/                   # Debugging
+        └── provider_test.dart   # Tests des providers
+```
+
+---
+
+## ANALYSE DÉTAILLÉE PAR FICHIER
+
+### 1. main.dart - POINT D'ENTRÉE DE L'APPLICATION
+
+**Rôle** : Initialise l'application Flutter, configure Firebase et définit la structure de navigation principale.
+
+**Lignes importantes** :
+- Ligne 23-31 : Fonction main() qui initialise Flutter et Firebase
+- Ligne 33-58 : Classe BookingMarocApp avec configuration MultiProvider
+- Ligne 38-43 : Configuration des 4 providers principaux (Auth, Hotel, Favorite, Reservation)
+- Ligne 45-57 : Configuration MaterialApp avec thème et routes
+
+**Relations** :
+- Importe tous les providers et écrans principaux
+- Configure le thème depuis `config/theme.dart`
+- Définit les routes vers les écrans d'authentification et profil
+
+**Pourquoi cette structure** : Centralise l'initialisation et la configuration globale, permettant une gestion propre des dépendances et de l'état global de l'application.
+
+---
+
+### 2. CONFIGURATION (dossier config/)
+
+#### config/theme.dart
+**Rôle** : Définit le thème visuel de l'application avec une palette marocaine (beige, ocre, marron).
+
+**Lignes importantes** :
+- Ligne 4-9 : Définition des couleurs thématiques
+- Ligne 10-22 : Configuration du thème Material Design avec Google Fonts
+
+**Relations** : Utilisé par `main.dart` pour appliquer le thème global.
+
+**Pourquoi cette structure** : Centralise la définition des couleurs et du style pour maintenir la cohérence visuelle.
+
+#### config/google_client.dart
+**Rôle** : Stocke la clé client Google pour l'authentification web.
+
+**Relations** : Importé par `services/auth_service.dart` pour la configuration Google Sign-In.
+
+---
+
+### 3. MODÈLES DE DONNÉES (dossier models/)
+
+#### models/hotel.dart
+**Rôle** : Définit la structure des données d'un hôtel avec toutes ses propriétés.
+
+**Lignes importantes** :
+- Ligne 2-9 : Propriétés de base (id, name, city, imageUrl, price, rating, description, isFavorite)
+- Ligne 22-43 : Méthode copyWith() pour l'immuabilité
+- Ligne 46-60 : Factory constructor fromJson() pour la désérialisation API
+- Ligne 62-74 : Méthode toJson() pour la sérialisation
+
+**Relations** :
+- Utilisé par `providers/hotel_provider.dart` pour la gestion des données
+- Importé par tous les écrans affichant des hôtels
+
+**Pourquoi cette structure** : L'immuabilité avec copyWith() facilite la gestion d'état avec Provider.
+
+#### models/reservation.dart
+**Rôle** : Modèle pour les réservations avec gestion des dates Firestore.
+
+**Lignes importantes** :
+- Ligne 2 : Import de cloud_firestore pour Timestamp
+- Ligne 5-13 : Propriétés incluant Timestamp pour Firestore
+- Ligne 27-37 : Méthode toMap() pour sauvegarde Firestore
+- Ligne 40-64 : Factory fromDoc() avec parsing robuste des dates
+
+**Relations** :
+- Utilisé par `providers/reservation_provider.dart`
+- Sauvegardé via `services/firestore_service.dart`
+
+---
+
+### 4. PROVIDERS - GESTION D'ÉTAT (dossier providers/)
+
+#### providers/auth_provider.dart
+**Rôle** : Gère l'état d'authentification et les méthodes de connexion.
+
+**Lignes importantes** :
+- Ligne 15-21 : Écoute des changements d'état Firebase
+- Ligne 26-42 : Méthode login() avec gestion d'erreurs
+- Ligne 47-63 : Méthode register()
+- Ligne 68-84 : Méthode loginWithGoogle()
+- Ligne 89-115 : Méthode sendSmsCode() en deux étapes
+- Ligne 120-134 : Méthode confirmSmsCode()
+
+**Relations** :
+- Utilise `services/auth_service.dart` pour la logique métier
+- Notifie les écrans d'authentification des changements d'état
+
+**Pourquoi cette structure** : Sépare la logique UI de la logique métier, facilite les tests.
+
+#### providers/hotel_provider.dart
+**Rôle** : Gère la liste des hôtels et les fonctionnalités de recherche/filtrage.
+
+**Lignes importantes** :
+- Ligne 17-27 : Méthode fetchHotels() avec chargement depuis API
+- Ligne 30-54 : Méthode applyFilters() avec logique complexe de filtrage
+- Ligne 56-59 : updateSearchText() déclenche applyFilters()
+
+**Relations** :
+- Utilise `services/api_service.dart` pour récupérer les données
+- Mis à jour par `screens/home/home_screen.dart`
+
+#### providers/favorite_provider.dart
+**Rôle** : Gère les hôtels favoris de l'utilisateur.
+
+**Lignes importantes** :
+- Ligne 12-20 : loadFavorites() avec Stream Firestore
+- Ligne 23-25 : isFavorite() vérifie si un hôtel est favori
+- Ligne 27-36 : toggleFavorite() ajoute/supprime des favoris
+
+**Relations** : Utilise `services/favorite_service.dart` pour les opérations Firestore.
+
+#### providers/reservation_provider.dart
+**Rôle** : Gère le processus de réservation.
+
+**Lignes importantes** :
+- Ligne 14-58 : makeReservation() avec validation et sauvegarde
+- Ligne 22-26 : Vérification utilisateur connecté
+- Ligne 34-44 : Création de l'objet Reservation
+
+**Relations** : Utilise `services/firestore_service.dart` pour la persistance.
+
+---
+
+### 5. SERVICES - LOGIQUE MÉTIER (dossier services/)
+
+#### services/auth_service.dart
+**Rôle** : Implémente la logique d'authentification Firebase.
+
+**Lignes importantes** :
+- Ligne 13 : Stream pour écouter l'état de connexion
+- Ligne 18-24 : login() avec email/password
+- Ligne 37-76 : loginWithGoogle() avec gestion d'erreurs détaillée
+- Ligne 83-144 : sendSmsCode() avec callbacks pour UI
+- Ligne 147-158 : confirmSmsCode() pour validation SMS
+
+**Relations** :
+- Utilise `config/google_client.dart` pour la configuration Google
+- Appelé par `providers/auth_provider.dart`
+
+#### services/api_service.dart
+**Rôle** : Gère les appels API REST pour récupérer les hôtels.
+
+**Lignes importantes** :
+- Ligne 10-18 : getHotels() avec fallback vers données locales
+- Ligne 12-13 : Utilise données locales en mode debug
+
+**Relations** : Utilise `data/hotels_data.dart` pour le développement.
+
+#### services/firestore_service.dart
+**Rôle** : Interface avec Firestore pour les réservations.
+
+**Lignes importantes** :
+- Ligne 9-11 : saveReservation() ajoute à la collection
+- Ligne 15-27 : streamReservationsForUser() avec tri côté client
+
+**Relations** : Utilisé par `providers/reservation_provider.dart`.
+
+#### services/favorite_service.dart
+**Rôle** : Gestion des favoris dans Firestore.
+
+**Lignes importantes** :
+- Ligne 7-25 : toggleFavorite() ajoute/supprime selon existence
+- Ligne 27-34 : getFavorites() retourne un Stream
+
+---
+
+### 6. ÉCRANS UTILISATEUR (dossier screens/)
+
+#### screens/splash_screen.dart
+**Rôle** : Écran d'accueil avec animation et redirection automatique.
+
+**Lignes importantes** :
+- Ligne 18-33 : initState() avec délai de 2 secondes
+- Ligne 20-31 : Vérification état connexion et redirection
+
+**Relations** : Redirige vers NavigationScreen ou LoginScreen selon l'état d'authentification.
+
+#### screens/auth/login_screen.dart
+**Rôle** : Interface de connexion avec 3 méthodes d'authentification.
+
+**Lignes importantes** :
+- Ligne 15-17 : Contrôleurs pour les champs de formulaire
+- Ligne 91-128 : Bouton login avec validation
+- Ligne 135-172 : Bouton Google Sign-In
+- Ligne 179-222 : Connexion par téléphone avec popup SMS
+
+**Relations** : Utilise `providers/auth_provider.dart` pour l'authentification.
+
+#### screens/main/navigation_screen.dart
+**Rôle** : Barre de navigation principale avec 3 onglets.
+
+**Lignes importantes** :
+- Ligne 19-23 : Liste des 3 écrans principaux
+- Ligne 42-67 : BottomNavigationBar avec icônes et labels
+
+**Relations** : Contient HomeScreen, FavoritesScreen, et ProfileScreen.
+
+#### screens/home/home_screen.dart
+**Rôle** : Écran principal affichant la liste des hôtels avec recherche et filtres.
+
+**Lignes importantes** :
+- Ligne 25-30 : initState() charge hôtels et favoris
+- Ligne 74-96 : Barre de recherche avec TextField
+- Ligne 124-289 : ListView des hôtels avec cartes interactives
+- Ligne 296-363 : BottomSheet de filtrage
+
+**Relations** :
+- Utilise HotelProvider et FavoriteProvider
+- Navigue vers HotelDetailScreen
+
+---
+
+### 7. DONNÉES ET UTILITAIRES
+
+#### data/hotels_data.dart
+**Rôle** : Base de données locale des hôtels pour le développement.
+
+**Contenu** : 15 hôtels marocains avec données complètes (nom, ville, prix, images, descriptions).
+
+**Relations** : Utilisé par `services/api_service.dart` en mode debug.
+
+#### utils/image_utils.dart
+**Rôle** : Utilitaire pour gérer les images avec proxy CORS pour le web.
+
+**Lignes importantes** :
+- Ligne 5-18 : buildNetworkUrl() utilise weserv.nl comme proxy sur web
+
+---
+
+## ARCHITECTURE ET PATTERNS UTILISÉS
+
+### 1. Provider Pattern
+**Pourquoi** : Gestion d'état réactive et centralisée. Permet aux widgets de réagir automatiquement aux changements de données.
+
+### 2. Séparation des Responsabilités
+- **Providers** : Gestion d'état et logique UI
+- **Services** : Logique métier et appels API
+- **Models** : Structures de données
+- **Screens** : Interfaces utilisateur
+
+### 3. Architecture Firebase
+- **Authentication** : Gestion complète des utilisateurs
+- **Firestore** : Base de données NoSQL pour réservations et favoris
+- **Multi-platform** : Configuration différente par plateforme
+
+### 4. Gestion d'Erreurs Robuste
+- Try/catch dans tous les appels asynchrones
+- Messages d'erreur utilisateur
+- États de chargement (isLoading)
+
+### 5. UI/UX Moderne
+- Material Design 3
+- Animations fluides (Hero transitions, Scale animations)
+- Palette de couleurs marocaine cohérente
+- Design responsive
+
+---
+
+## RELATIONS ENTRE LES FICHIERS
+
+### Flux d'Authentification
+```
+splash_screen.dart → login_screen.dart → auth_provider.dart → auth_service.dart → Firebase
+```
+
+### Flux des Hôtels
+```
+home_screen.dart → hotel_provider.dart → api_service.dart → hotels_data.dart / API externe
+```
+
+### Flux des Réservations
+```
+hotel_detail_screen.dart → reservation_provider.dart → firestore_service.dart → Firestore
+```
+
+### Flux des Favoris
+```
+home_screen.dart → favorite_provider.dart → favorite_service.dart → Firestore
+```
+
+---
+
+## AVANTAGES DE CETTE STRUCTURE
+
+1. **Maintenabilité** : Séparation claire des responsabilités
+2. **Testabilité** : Logique métier isolée dans les services
+3. **Évolutivité** : Architecture modulaire facile à étendre
+4. **Performance** : Gestion d'état optimisée avec Provider
+5. **Sécurité** : Authentification robuste avec Firebase
+6. **Expérience Utilisateur** : Interface fluide et intuitive
+
+---
+
+## CONCLUSION
+
+Le projet Booking Maroc démontre une architecture Flutter professionnelle avec une séparation claire des couches, une gestion d'état moderne, et une intégration Firebase complète. La structure modulaire facilite la maintenance et l'évolution du projet tout en offrant une excellente expérience utilisateur pour la réservation d'hôtels au Maroc.
